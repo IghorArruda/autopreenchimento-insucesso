@@ -1,6 +1,8 @@
 import streamlit as st
+import streamlit.components.v1 as components
 import pandas as pd
 import sqlite3
+import json
 import re
 from datetime import datetime
 
@@ -253,6 +255,86 @@ def parse_texto_bruto(texto):
 
     return dados
 
+def render_botao_copiar(texto):
+    texto_json = json.dumps(texto)
+    html_code = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+    <meta charset="utf-8">
+    <style>
+        body {{
+            margin: 0;
+            padding: 0;
+            background-color: transparent;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }}
+        .copy-btn {{
+            width: 100%;
+            height: 52px;
+            background-color: #16a34a;
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 10px rgba(22, 163, 74, 0.3);
+            transition: background-color 0.2s, transform 0.1s;
+        }}
+        .copy-btn:active {{
+            transform: scale(0.98);
+        }}
+        .copy-btn.copied {{
+            background-color: #0284c7;
+        }}
+    </style>
+    </head>
+    <body>
+        <button id="btnCopiar" class="copy-btn" onclick="copiarTexto()">
+            📋 COPIAR TEXTO PARA WHATSAPP
+        </button>
+        <script>
+            const textoParaCopiar = {texto_json};
+            function copiarTexto() {{
+                const btn = document.getElementById("btnCopiar");
+                if (navigator.clipboard && navigator.clipboard.writeText) {{
+                    navigator.clipboard.writeText(textoParaCopiar).then(() => {{
+                        btn.innerText = "✅ TEXTO COPIADO COM SUCESSO!";
+                        btn.classList.add("copied");
+                        setTimeout(() => {{
+                            btn.innerText = "📋 COPIAR TEXTO PARA WHATSAPP";
+                            btn.classList.remove("copied");
+                        }}, 2500);
+                    }}).catch(() => fallbackCopy(btn));
+                }} else {{
+                    fallbackCopy(btn);
+                }}
+            }}
+            function fallbackCopy(btn) {{
+                const area = document.createElement("textarea");
+                area.value = textoParaCopiar;
+                document.body.appendChild(area);
+                area.select();
+                document.execCommand("copy");
+                document.body.removeChild(area);
+                btn.innerText = "✅ TEXTO COPIADO COM SUCESSO!";
+                btn.classList.add("copied");
+                setTimeout(() => {{
+                    btn.innerText = "📋 COPIAR TEXTO PARA WHATSAPP";
+                    btn.classList.remove("copied");
+                }}, 2500);
+            }}
+        </script>
+    </body>
+    </html>
+    """
+    components.html(html_code, height=62)
+
 st.markdown("""
 <div class="main-header">
     <h1>⚡ AutoPreenchimento <span class="badge-v2">v2.0</span></h1>
@@ -407,8 +489,9 @@ Possui Telemetria: NAO."""
             registro_db["ligou_consultor"] = ligou_consultor
             salvar_insucesso(registro_db)
 
-            st.success("✅ Texto gerado e registrado na base analítica! Toque no ícone de copiar no canto direito abaixo:")
-            st.code(texto_saida, language=None)
+            st.success("✅ Texto gerado e registrado! Use o botão verde abaixo para copiar:")
+            st.code(texto_saida, language=None, wrap_lines=True)
+            render_botao_copiar(texto_saida)
 
 with aba_bi:
     st.subheader("📊 Painel Analítico de Insucessos")
